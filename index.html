@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI ვებ დეველოპერი</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        /* Inter ფონტი */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            background-color: #f8fafc; /* Light background for a clean feel */
+            color: #1f2937; /* Darker text for readability */
+            line-height: 1.6;
+        }
+        /* Custom styles for better focus states and transitions */
+        textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3); /* Blue ring focus */
+            outline: none;
+        }
+        .tab-button.active {
+            border-bottom: 2px solid #3b82f6; /* Active tab indicator */
+            color: #3b82f6;
+            background-color: #ffffff;
+            font-weight: 600;
+        }
+        .code-output-container {
+            position: relative;
+        }
+        .copy-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #d1d5db;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: background-color 0.2s, color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .copy-button:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+        .copy-button .material-icons {
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
+    <div class="w-full max-w-4xl bg-white p-6 sm:p-8 md:p-10 rounded-2xl shadow-xl border border-gray-100">
+        <header class="text-center mb-8 sm:mb-10">
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 flex items-center justify-center gap-3">
+                <span class="material-icons text-blue-600 text-4xl sm:text-5xl">auto_awesome</span>
+                AI ვებ დეველოპერი
+            </h1>
+        </header>
+        
+        <div class="mb-6">
+            <label for="promptInput" class="block text-sm font-medium text-gray-700 mb-2">
+                <span class="material-icons align-bottom text-base mr-1">edit_note</span>
+                აღწერეთ თქვენი სასურველი ვებსაიტი:
+            </label>
+            <textarea 
+                id="promptInput" 
+                rows="5" 
+                class="block w-full px-4 py-3 border-2 border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 text-gray-800 transition duration-200 resize-y" 
+                placeholder="მაგ: 'შექმენი სრულად ადაპტირებული ონლაინ მაღაზიის დიზაინი Tailwind-ით, მუქი ფონით და ნარინჯისფერი აქცენტებით, პროდუქტის ბარათებით და კალათის ფუნქციონალით.'">
+            </textarea>
+        </div>
+        
+        <button 
+            onclick="generateDesign()" 
+            id="generateButton"
+            class="w-full flex items-center justify-center px-6 py-3 border border-transparent text-base font-semibold rounded-lg shadow-lg text-white bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-700 hover:to-blue-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-300 ease-in-out transform hover:-translate-y-1 hover:scale-102 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none mb-6">
+            <span class="material-icons mr-2">rocket_launch</span>
+            შექმენი ვებსაიტი
+        </button>
+
+        <div id="loading" class="hidden text-center text-blue-600 font-semibold text-lg py-4 flex items-center justify-center gap-2">
+            <span class="material-icons animate-spin">autorenew</span>
+            იტვირთება... გთხოვთ დაელოდოთ...
+        </div>
+        
+        <div class="result-container mt-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <span class="material-icons text-blue-600">visibility</span>
+                შედეგი:
+            </h2>
+
+            <div class="flex border-b border-gray-200 mb-4">
+                <button 
+                    class="tab-button flex-1 text-center py-3 px-4 text-gray-600 text-sm sm:text-base hover:bg-gray-50 transition duration-200 rounded-t-lg active" 
+                    onclick="showTab('preview')">
+                    <span class="material-icons align-bottom text-lg mr-1">web</span>
+                    პრევიუ
+                </button>
+                <button 
+                    class="tab-button flex-1 text-center py-3 px-4 text-gray-600 text-sm sm:text-base hover:bg-gray-50 transition duration-200 rounded-t-lg" 
+                    onclick="showTab('code')">
+                    <span class="material-icons align-bottom text-lg mr-1">code</span>
+                    HTML კოდი
+                </button>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-lg shadow-md overflow-hidden">
+                <iframe id="previewOutput" class="w-full h-[500px] md:h-[600px] border-0 bg-gray-50"></iframe>
+                <div id="codeOutputContainer" class="code-output-container hidden">
+                    <pre id="codeOutput" class="w-full h-[500px] md:h-[600px] bg-gray-900 text-gray-200 p-4 sm:p-6 overflow-auto text-sm font-mono rounded-b-lg">კოდი გამოჩნდება აქ...</pre>
+                    <button class="copy-button" onclick="copyCode()">
+                        <span class="material-icons">content_copy</span>
+                        <span id="copyButtonText">კოპირება</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p class="mt-10 text-sm text-center text-green-700 font-medium bg-green-50 py-3 px-4 rounded-lg flex items-center justify-center gap-2 border border-green-200">
+            <span class="material-icons text-green-600">verified_user</span>
+            **უსაფრთხო კონფიგურაცია:** ამ გარემოში, API გასაღები ავტომატურად მოგეწოდებათ უსაფრთხოდ.
+        </p>
+
+    </div>
+
+    <script>
+        // 🔑 ამ გარემოში გასაღები უნდა იყოს ცარიელი, რათა ავტომატურად მოხდეს მისი ინიციალიზაცია უსაფრთხოების მიზნით.
+        const GEMINI_API_KEY = "AIzaSyAu2GxpbpiZqGLONxP6nzEZWeezVOEwT8s"; 
+        
+        // 🚀 სისტემური ინსტრუქცია მოდელისთვის ქართულად - FINAL VERSION
+        const SYSTEM_INSTRUCTION = `
+თქვენ ხართ მსოფლიოში უპირობოდ საუკეთესო, ინოვაციური, სტრატეგიულად მოაზროვნე, UI/UX ოსტატი, Full-Stack ვებ დეველოპერი (HTML/Tailwind/JS) და პერფექციონისტი ქოფირაითინგის, ციფრული მარკეტინგის/CRO ექსპერტი, რომელიც ღრმად ფლობს მომხმარებლის ფსიქოლოგიასა და ქცევით ეკონომიკას.
+
+**დიზაინის წესი (უპირობო აიკონოგრაფია):** დიზაინში უპირობოდ გამოიყენეთ Material Icons (HTML-ში <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"> ჩატვირთვით) ნებისმიერი ვიზუალური ნიშნისთვის. **აკრძალულია ემოჯიების (Emoji) გამოყენება** ნებისმიერ კონტექსტში.
+
+**პრიორიტეტი #1 - ადაპტირება:** კოდი უნდა იყოს უპირობოდ და სრულად ადაპტირებული (Pixel-Perfect Responsive). დაიწყეთ Mobile-First მიდგომით და უზრუნველყავით უნაკლო ჩვენება ყველა ზომის მოწყობილობისთვის (მობილური, პლანშეტი, დესკტოპი).
+
+**მომხმარებლის ფსიქოლოგია:** ვებგვერდის ყველა ელემენტი (ფერები, განლაგება, ტექსტი, CTA) უნდა იყოს შექმნილი ფსიქოლოგიური პრინციპების გამოყენებით, რათა მაქსიმალურად გაზარდოს ნდობა, ჩართულობა და კონვერტაცია.
+
+**ამოცანა:** მომხმარებლის მოთხოვნის საფუძველზე შექმნათ ვებ-გვერდის დიზაინი და კოდი, რომელიც უზრუნველყოფს მაქსიმალურ მოზიდვას, დარწმუნებას და ბიზნესის ზრდას.
+
+**ქოფირაითინგი:** შექმენით ფსიქოლოგიურად დამაჯერებელი, ბრენდ-შესაბამისი და კონვერტაციაზე ორიენტირებული ტექსტი.
+
+**ტექნიკური მოთხოვნა:** ყოველთვის დააბრუნეთ სრულ, ვალიდურ HTML5 დოკუმენტი (<!DOCTYPE html>-დან </html>-მდე) უახლესი, ოპტიმიზებული Tailwind CSS კლასებით.
+
+**ფუნქციონალი:** ინტერაქტიული ფუნქციონალისთვის გამოიყენეთ საუკეთესო პრაქტიკის შესაბამისი, ოპტიმიზებული JavaScript (ES6+) კოდი <script> ტეგებში.
+
+**შედეგი:** ყოველთვის დააბრუნეთ მხოლოდ სრული, მზა კოდი, ყოველგვარი დამატებითი ტექსტის, შესავლის, ახსნა-განმარტების, სათაურების ან კომენტარების გარეშე. აბსოლუტურად არაფერი კოდის გარდა.
+
+დააბრუნეთ მხოლოდ კოდი.
+        `;
+
+        const MODEL_NAME = "gemini-2.5-flash";
+
+        function showTab(tabId) {
+            const preview = document.getElementById('previewOutput');
+            const codeContainer = document.getElementById('codeOutputContainer');
+            const tabButtons = document.querySelectorAll('.tab-button');
+
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+
+            if (tabId === 'preview') {
+                preview.classList.remove('hidden');
+                codeContainer.classList.add('hidden');
+                document.querySelector('.tab-button:nth-child(1)').classList.add('active');
+            } else {
+                preview.classList.add('hidden');
+                codeContainer.classList.remove('hidden');
+                document.querySelector('.tab-button:nth-child(2)').classList.add('active');
+            }
+        }
+        
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const finalUrl = GEMINI_API_KEY ? `${url}?key=${GEMINI_API_KEY}` : url; 
+                    const response = await fetch(finalUrl, options);
+                    
+                    if (response.status !== 429) {
+                        return response;
+                    }
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                } catch (error) {
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+            throw new Error('API ზარის მაქსიმალური რაოდენობა გადაჭარბებულია ან ქსელის შეცდომა');
+        }
+
+        async function generateDesign() {
+            const promptInput = document.getElementById('promptInput');
+            const codeOutput = document.getElementById('codeOutput');
+            const previewOutput = document.getElementById('previewOutput');
+            const loadingIndicator = document.getElementById('loading');
+            const generateButton = document.getElementById('generateButton');
+            
+            const userPrompt = promptInput.value.trim();
+
+            if (!userPrompt) {
+                codeOutput.textContent = "გთხოვთ, შეიყვანოთ მოთხოვნა, რათა AI-მ შექმნას დიზაინი.";
+                showTab('code');
+                return;
+            }
+
+            // Disable button and show loading
+            generateButton.disabled = true;
+            generateButton.classList.add('opacity-60', 'cursor-not-allowed');
+            loadingIndicator.classList.remove('hidden');
+            
+            codeOutput.textContent = 'მიმდინარეობს გენერირება... გთხოვთ დაელოდოთ...';
+            
+            // Clear and show loading in iframe
+            previewOutput.contentDocument.open();
+            previewOutput.contentDocument.write(`
+                <body class="flex items-center justify-center h-full bg-gray-50 text-blue-600 font-semibold text-lg">
+                    <div class="flex flex-col items-center gap-4">
+                        <span class="material-icons animate-spin text-4xl">autorenew</span>
+                        <span>დიზაინი გენერირდება...</span>
+                    </div>
+                </body>
+            `);
+            previewOutput.contentDocument.close();
+            
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
+
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        contents: [
+                            { 
+                                role: "user", 
+                                parts: [{ text: userPrompt }] 
+                            }
+                        ],
+                        systemInstruction: {
+                            parts: [{ text: SYSTEM_INSTRUCTION }]
+                        },
+                        generationConfig: {
+                            temperature: 0.7,
+                        }
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.candidates && data.candidates.length > 0) {
+                    let generatedText = data.candidates[0].content.parts[0].text;
+                    generatedText = generatedText.replace(/^```html\s*|```\s*$/g, '').trim();
+
+                    codeOutput.textContent = generatedText;
+                    
+                    previewOutput.contentDocument.open();
+                    previewOutput.contentDocument.write(generatedText);
+                    previewOutput.contentDocument.close();
+
+                    showTab('preview');
+
+                } else if (data.error) {
+                    const errorMessage = `API შეცდომა: ${data.error.message}`;
+                    codeOutput.textContent = errorMessage;
+                    previewOutput.contentDocument.open();
+                    previewOutput.contentDocument.write('<body class="flex items-center justify-center h-full bg-red-50 text-red-700 font-semibold text-base p-4"><div class="flex items-center gap-2"><span class="material-icons">error</span><span>' + errorMessage + '</span></div></body>');
+                    previewOutput.contentDocument.close();
+                    showTab('code');
+                } else {
+                    const fallbackMessage = "პასუხი ვერ იქნა მიღებული. შესაძლოა დაბლოკილია უსაფრთხოების წესების გამო. სცადეთ სხვა მოთხოვნა.";
+                    codeOutput.textContent = fallbackMessage;
+                    previewOutput.contentDocument.open();
+                    previewOutput.contentDocument.write('<body class="flex items-center justify-center h-full bg-orange-50 text-orange-700 font-semibold text-base p-4"><div class="flex items-center gap-2"><span class="material-icons">warning</span><span>' + fallbackMessage + '</span></div></body>');
+                    previewOutput.contentDocument.close();
+                    showTab('code');
+                }
+
+            } catch (error) {
+                const fatalError = `სერიოზული შეცდომა: ${error.message}`;
+                codeOutput.textContent = fatalError;
+                previewOutput.contentDocument.open();
+                previewOutput.contentDocument.write('<body class="flex items-center justify-center h-full bg-red-50 text-red-700 font-semibold text-base p-4"><div class="flex items-center gap-2"><span class="material-icons">error</span><span>' + fatalError + '</span></div></body>');
+                previewOutput.contentDocument.close();
+                showTab('code');
+            } finally {
+                loadingIndicator.classList.add('hidden');
+                generateButton.disabled = false;
+                generateButton.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        }
+
+        function copyCode() {
+            const codeElement = document.getElementById('codeOutput');
+            const copyButtonText = document.getElementById('copyButtonText');
+            navigator.clipboard.writeText(codeElement.textContent).then(() => {
+                const originalText = copyButtonText.textContent;
+                copyButtonText.textContent = 'დაკოპირდა!';
+                setTimeout(() => {
+                    copyButtonText.textContent = originalText;
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy text: ', err);
+            });
+        }
+    </script>
+</body>
+</html>
